@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Review Analysis</title>
+<style>
+*{box-sizing:border-box}
+body{
+font-family:Arial,sans-serif;
+background:#f1f5f9;
+color:#1e293b;
+padding:16px;
+max-width:900px;
+margin:auto;
+}
+section{
+background:white;
+padding:20px;
+border-radius:12px;
+margin-bottom:20px;
+}
+input,textarea,button{
+width:100%;
+padding:12px;
+margin:8px 0;
+font-size:16px;
+border-radius:8px;
+}
+input,textarea{
+border:1px solid #cbd5e1;
+}
+button{
+background:#3458df;
+color:white;
+border:0;
+cursor:pointer;
+}
+textarea{min-height:200px}
+.bar{
+background:#3458df;
+height:18px;
+border-radius:4px;
+margin:6px 0 16px;
+}
+#result{white-space:pre-wrap}
+a{color:#3458df}
+</style>
+</head>
+<body>
+
+<h1>Customer Review Analysis</h1>
+<p>Cross-Border Market Research - V0.2</p>
+
+<p><a href="index.html">Back to Competitor Analysis</a></p>
+
+<section>
+<h2>Product Information</h2>
+<input id="product" placeholder="Product name">
+<input id="market" placeholder="Target market">
+</section>
+
+<section>
+<h2>Customer Reviews</h2>
+<p>Enter one negative review per line.</p>
+<textarea id="reviews" placeholder="Paste customer reviews here"></textarea>
+<button onclick="analyze()">Analyze Reviews</button>
+<button onclick="sample()">Load Sample Data</button>
+</section>
+
+<section>
+<h2>Customer Pain Points</h2>
+<div id="chart"></div>
+<div id="result">Add reviews to begin.</div>
+<button onclick="exportReport()">Export Report</button>
+</section>
+
+<p>Prototype: keyword-based analysis, not AI analysis. Results require human verification.</p>
+
+<script>
+const categories = [
+["Leakage",/leak|spill|seal|漏水|漏液|漏れ/i],
+["Insulation",/cold|warm|temperature|insulation|保温|保冷/i],
+["Durability",/break|broken|crack|dent|坏了|破损|耐久/i],
+["Coating",/paint|peel|scratch|掉漆|划痕|塗装/i],
+["Cleaning",/clean|wash|mold|清洗|发霉|洗い/i],
+["Design",/heavy|handle|size|weight|太重|尺寸|把手/i],
+["Price",/expensive|overpriced|太贵|高すぎ/i]
+];
+
+let report="";
+
+function analyze(){
+const reviews=document.getElementById("reviews").value
+.split(/\n/).map(x=>x.trim()).filter(Boolean);
+
+if(!reviews.length){
+alert("Please enter reviews.");
+return;
+}
+
+const counts=categories.map(c=>[c[0],0]);
+let other=0;
+
+reviews.forEach(r=>{
+let matched=false;
+categories.forEach((c,i)=>{
+if(c[1].test(r)){
+counts[i][1]++;
+matched=true;
+}
+});
+if(!matched)other++;
+});
+
+counts.push(["Other / Unclassified",other]);
+counts.sort((a,b)=>b[1]-a[1]);
+
+const chart=document.getElementById("chart");
+chart.replaceChildren();
+
+let lines=[
+"Customer Review Analysis Report",
+"Product: "+document.getElementById("product").value,
+"Market: "+document.getElementById("market").value,
+"Reviews analyzed: "+reviews.length,
+"",
+"Pain Point Distribution:"
+];
+
+counts.forEach(c=>{
+if(!c[1])return;
+const percent=c[1]/reviews.length*100;
+const label=document.createElement("div");
+label.textContent=c[0]+": "+c[1]+" ("+percent.toFixed(1)+"%)";
+chart.appendChild(label);
+
+const bar=document.createElement("div");
+bar.className="bar";
+bar.style.width=percent+"%";
+chart.appendChild(bar);
+
+lines.push(label.textContent);
+});
+
+lines.push(
+"",
+"Priority for manual investigation: "+counts[0][0],
+"",
+"Note: One review may match multiple categories.",
+"Percentages may exceed 100% in total.",
+"Keyword matches do not prove a product defect.",
+"Sample results are not market-wide estimates."
+);
+
+report=lines.join("\n");
+document.getElementById("result").textContent=report;
+}
+
+function sample(){
+document.getElementById("product").value="Insulated Tumbler - Sample";
+document.getElementById("market").value="United States";
+document.getElementById("reviews").value=[
+"The lid leaks.",
+"Water spills from the lid.",
+"The seal leaks.",
+"Coffee does not stay warm.",
+"Poor insulation.",
+"The paint started peeling.",
+"Very difficult to clean.",
+"The cup is too heavy.",
+"The handle broke.",
+"Too expensive."
+].join("\n");
+analyze();
+}
+
+function exportReport(){
+if(!report){
+alert("Analyze reviews first.");
+return;
+}
+const blob=new Blob([report],{type:"text/plain;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="customer-review-report.txt";
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+</script>
+</body>
+</html>
