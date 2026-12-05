@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Border Market Research Tool</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  max-width: 850px;
+  margin: auto;
+  padding: 20px;
+  background: #f4f7fb;
+  color: #1e293b;
+}
+section {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+input, select, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+</style>
+</head>
+<body>
+
+<h1>Cross-Border Market Research</h1>
+<p>Competitor Analysis Tool - Version 0.1</p>
+
+<section>
+<h2>Target Market</h2>
+<select id="market">
+  <option value="USD">United States (USD)</option>
+  <option value="JPY">Japan (JPY)</option>
+</select>
+
+<h2>Add Competitor</h2>
+<label>Product Name</label>
+<input id="name" placeholder="Product name">
+
+<label>Price</label>
+<input id="price" type="number" min="0.01" step="0.01">
+
+<label>Rating (1-5)</label>
+<input id="rating" type="number" min="1" max="5" step="0.1">
+
+<label>Number of Reviews</label>
+<input id="reviews" type="number" min="0" step="1">
+
+<button onclick="addProduct()">Add Competitor</button>
+</section>
+
+<section>
+<h2>Competitor Comparison</h2>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>Price</th>
+<th>Rating</th>
+<th>Reviews</th>
+</tr>
+</thead>
+<tbody id="products"></tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>Market Analysis</h2>
+<div id="result">Add competitors to begin.</div>
+<button onclick="exportReport()">Export Report</button>
+<button onclick="resetData()">Clear Data</button>
+</section>
+
+<p>Prototype: manual data entry and descriptive statistics. No automatic data collection or AI integration yet.</p>
+
+<script>
+let data = [];
+const el = id => document.getElementById(id);
+
+function addProduct() {
+  const name = el("name").value.trim();
+  const price = Number(el("price").value);
+  const rating = Number(el("rating").value);
+  const reviews = Number(el("reviews").value);
+
+  if (!name || !el("reviews").value ||
+      !Number.isFinite(price) || price <= 0 ||
+      !Number.isFinite(rating) ||
+      rating < 1 || rating > 5 ||
+      !Number.isInteger(reviews) || reviews < 0) {
+    alert("Please enter valid product information.");
+    return;
+  }
+
+  data.push({name, price, rating, reviews});
+  el("market").disabled = true;
+
+  ["name", "price", "rating", "reviews"]
+    .forEach(id => el(id).value = "");
+
+  render();
+}
+
+function summary() {
+  if (!data.length) return "No data available.";
+
+  const n = data.length;
+  const currency = el("market").value;
+  const prices = data.map(p => p.price);
+  const avgPrice = prices.reduce((a,b) => a+b,0)/n;
+  const avgRating = data.reduce((a,p) => a+p.rating,0)/n;
+  const totalReviews = data.reduce((a,p) => a+p.reviews,0);
+
+  return [
+    "Competitors: " + n,
+    "Average price: " + avgPrice.toFixed(2) + " " + currency,
+    "Lowest price: " + Math.min(...prices) + " " + currency,
+    "Highest price: " + Math.max(...prices) + " " + currency,
+    "Average rating: " + avgRating.toFixed(2),
+    "Total reviews: " + totalReviews
+  ].join("\n");
+}
+
+function render() {
+  el("products").replaceChildren();
+
+  data.forEach(p => {
+    const row = document.createElement("tr");
+    [p.name, p.price, p.rating, p.reviews].forEach(v => {
+      const cell = document.createElement("td");
+      cell.textContent = v;
+      row.appendChild(cell);
+    });
+    el("products").appendChild(row);
+  });
+
+  el("result").style.whiteSpace = "pre-line";
+  el("result").textContent = summary();
+}
+
+function exportReport() {
+  if (!data.length) {
+    alert("Add competitors first.");
+    return;
+  }
+
+  const report = "Market Research Report\n\n" +
+    summary() + "\n\nCompetitor Details:\n" +
+    data.map(p =>
+      `${p.name} | ${p.price} ${el("market").value} | Rating: ${p.rating} | Reviews: ${p.reviews}`
+    ).join("\n") +
+    "\n\nNote: User-entered sample data. Not a market-wide estimate.";
+
+  const url = URL.createObjectURL(
+    new Blob([report], {type:"text/plain"})
+  );
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "market-research-report.txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function resetData() {
+  if (!confirm("Clear all competitor data?")) return;
+  data = [];
+  el("market").disabled = false;
+  render();
+}
+</script>
+
+</body>
+</html>
